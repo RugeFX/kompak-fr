@@ -1,0 +1,1 @@
+"""Kompak face recognition service."""

@@ -1,0 +1,15 @@
+services:
+  face-service:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      FACE_API_KEY: ${FACE_API_KEY:-dev-only-change-me}
+      FACE_MATCH_THRESHOLD: ${FACE_MATCH_THRESHOLD:-0.45}
+    volumes:
+      - face-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  face-data:
+

@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kompak Face Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --fog: #e9eef0;
+      --paper: #f8faf9;
+      --ink: #172126;
+      --muted: #647178;
+      --line: #c8d1d4;
+      --blue: #2457d6;
+      --red: #b43b34;
+      --green: #19724f;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fog);
+      color: var(--ink);
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    }
+
+    button, input { font: inherit; }
+
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(36, 87, 214, .28);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 8px 0 22px;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .brand {
+      margin: 0;
+      font-family: "Avenir Next Condensed", "Arial Narrow", sans-serif;
+      font-size: clamp(2.4rem, 7vw, 5.6rem);
+      font-weight: 700;
+      line-height: .82;
+      letter-spacing: -.055em;
+      text-transform: uppercase;
+    }
+
+    .kicker, .meta, .mode-button, .status-label {
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-size: .72rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .header-note {
+      max-width: 330px;
+      margin: 0;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.45;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+      gap: 28px;
+      padding-top: 28px;
+    }
+
+    .controls, .stage {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .controls { padding: 20px; }
+
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin: 12px 0 24px;
+      padding: 4px;
+      background: #dfe6e8;
+      border-radius: 7px;
+    }
+
+    .mode-button {
+      border: 0;
+      border-radius: 4px;
+      padding: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-button[aria-selected="true"] {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 1px 1px rgba(23, 33, 38, .12);
+    }
+
+    .field { margin-top: 18px; }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: .78rem;
+      font-weight: 650;
+    }
+
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: white;
+      color: var(--ink);
+    }
+
+    input[type="file"] {
+      width: 100%;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+
+    input[type="file"]::file-selector-button {
+      margin-right: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .or {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0;
+      color: var(--muted);
+      font-size: .72rem;
+    }
+
+    .or::before, .or::after {
+      content: "";
+      flex: 1;
+      border-top: 1px solid var(--line);
+    }
+
+    .secondary, .primary {
+      width: 100%;
+      border-radius: 5px;
+      padding: 11px 14px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .secondary {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .primary {
+      margin-top: 22px;
+      border: 1px solid var(--blue);
+      background: var(--blue);
+      color: white;
+    }
+
+    .primary:disabled { cursor: wait; opacity: .58; }
+
+    .privacy-note {
+      margin: 16px 0 0;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .76rem;
+      line-height: 1.5;
+    }
+
+    .stage { min-height: 590px; overflow: hidden; }
+
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .viewport {
+      position: relative;
+      display: grid;
+      min-height: 430px;
+      place-items: center;
+      overflow: hidden;
+      background: #d7dee0;
+    }
+
+    video, .preview {
+      width: 100%;
+      height: 430px;
+      object-fit: contain;
+      background: #1e272b;
+    }
+
+    video { transform: scaleX(-1); }
+    .preview[hidden], video[hidden] { display: none; }
+
+    .empty {
+      width: min(340px, 74%);
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-mark {
+      width: 104px;
+      height: 132px;
+      margin: 0 auto 22px;
+      border: 1px solid #93a0a5;
+      border-radius: 52% 52% 45% 45%;
+      position: relative;
+    }
+
+    .empty-mark::before, .empty-mark::after {
+      content: "";
+      position: absolute;
+      top: 55px;
+      width: 8px;
+      height: 8px;
+      border: 1px solid #93a0a5;
+      border-radius: 50%;
+    }
+
+    .empty-mark::before { left: 28px; }
+    .empty-mark::after { right: 28px; }
+
+    .reticle {
+      position: absolute;
+      inset: 32px;
+      pointer-events: none;
+      border: 1px solid rgba(248, 250, 249, .25);
+    }
+
+    .reticle::before, .reticle::after {
+      content: "";
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: white;
+    }
+
+    .reticle::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid white;
+      border-left: 2px solid white;
+    }
+
+    .reticle::after {
+      right: -1px;
+      bottom: -1px;
+      border-right: 2px solid white;
+      border-bottom: 2px solid white;
+    }
+
+    .viewport.processing .reticle span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--blue);
+      animation: scan 1.25s ease-in-out infinite alternate;
+    }
+
+    @keyframes scan { from { top: 10%; } to { top: 90%; } }
+
+    .result {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      min-height: 111px;
+      padding: 18px;
+      border-top: 1px solid var(--line);
+      align-items: start;
+    }
+
+    .result strong {
+      display: block;
+      margin-top: 5px;
+      font-size: clamp(1rem, 3vw, 1.45rem);
+      overflow-wrap: anywhere;
+    }
+
+    .result p { margin: 8px 0 0; color: var(--muted); font-size: .83rem; }
+    .status-value { color: var(--muted); }
+    .status-value.success { color: var(--green); }
+    .status-value.error { color: var(--red); }
+
+    .score {
+      min-width: 90px;
+      text-align: right;
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-size: 1.4rem;
+    }
+
+    @media (max-width: 760px) {
+      header { display: block; }
+      .header-note { margin-top: 18px; }
+      main { grid-template-columns: 1fr; }
+      .stage { min-height: 480px; }
+      .viewport, video, .preview { height: 340px; min-height: 340px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <div class="kicker">Recognition test instrument / v0.1</div>
+        <h1 class="brand">Face Lab</h1>
+      </div>
+      <p class="header-note">Enroll a single face or compare a new image with the local registry. Images are processed in memory and are not retained.</p>
+    </header>
+
+    <main>
+      <section class="controls" aria-label="Test controls">
+        <span class="meta">Operation</span>
+        <div class="modes" role="tablist" aria-label="Operation">
+          <button class="mode-button" type="button" role="tab" aria-selected="true" data-mode="register">Register</button>
+          <button class="mode-button" type="button" role="tab" aria-selected="false" data-mode="search">Find match</button>
+        </div>
+
+        <div class="field">
+          <label for="api-key">API key</label>
+          <input id="api-key" type="password" autocomplete="off" value="dev-only-change-me">
+        </div>
+
+        <div class="field">
+          <label for="image-input">Choose an image</label>
+          <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+
+        <div class="or">or use this device</div>
+        <button id="camera-button" class="secondary" type="button">Start camera</button>
+        <button id="capture-button" class="secondary" type="button" hidden>Capture frame</button>
+
+        <button id="run-button" class="primary" type="button">Register face</button>
+        <p class="privacy-note">Basic recognition only. This test does not verify that the subject is physically present or protect against photographs.</p>
+      </section>
+
+      <section class="stage" aria-label="Image and result">
+        <div class="stage-head">
+          <span class="meta">Input frame</span>
+          <span id="input-state" class="meta">Waiting</span>
+        </div>
+        <div id="viewport" class="viewport">
+          <div id="empty" class="empty">
+            <div class="empty-mark" aria-hidden="true"></div>
+            <div>Choose a clear, front-facing image with one person.</div>
+          </div>
+          <video id="video" autoplay playsinline hidden></video>
+          <img id="preview" class="preview" alt="Selected face preview" hidden>
+          <div class="reticle" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div>
+            <span class="status-label">Result</span>
+            <strong id="result-value" class="status-value">No test run yet</strong>
+            <p id="result-detail">The generated face ID or matching result will appear here.</p>
+          </div>
+          <div id="score" class="score"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <canvas id="canvas" hidden></canvas>
+  <script>
+    const state = { mode: "register", blob: null, stream: null, previewUrl: null };
+    const elements = {
+      apiKey: document.querySelector("#api-key"),
+      file: document.querySelector("#image-input"),
+      camera: document.querySelector("#camera-button"),
+      capture: document.querySelector("#capture-button"),
+      run: document.querySelector("#run-button"),
+      video: document.querySelector("#video"),
+      canvas: document.querySelector("#canvas"),
+      preview: document.querySelector("#preview"),
+      empty: document.querySelector("#empty"),
+      viewport: document.querySelector("#viewport"),
+      inputState: document.querySelector("#input-state"),
+      result: document.querySelector("#result-value"),
+      detail: document.querySelector("#result-detail"),
+      score: document.querySelector("#score")
+    };
+
+    document.querySelectorAll("[data-mode]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.mode = button.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach((candidate) => {
+          candidate.setAttribute("aria-selected", String(candidate === button));
+        });
+        elements.run.textContent = state.mode === "register" ? "Register face" : "Find match";
+        resetResult();
+      });
+    });
+
+    elements.file.addEventListener("change", () => {
+      const file = elements.file.files[0];
+      if (file) setImage(file, file.name);
+    });
+
+    elements.camera.addEventListener("click", async () => {
+      try {
+        stopCamera();
+        state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        elements.video.srcObject = state.stream;
+        elements.video.hidden = false;
+        elements.preview.hidden = true;
+        elements.empty.hidden = true;
+        elements.capture.hidden = false;
+        elements.camera.textContent = "Restart camera";
+        elements.inputState.textContent = "Camera live";
+      } catch (_error) {
+        showError("Camera unavailable", "Allow camera access or choose an image file.");
+      }
+    });
+
+    elements.capture.addEventListener("click", () => {
+      const { videoWidth: width, videoHeight: height } = elements.video;
+      if (!width || !height) return;
+      elements.canvas.width = width;
+      elements.canvas.height = height;
+      const context = elements.canvas.getContext("2d");
+      context.translate(width, 0);
+      context.scale(-1, 1);
+      context.drawImage(elements.video, 0, 0, width, height);
+      elements.canvas.toBlob((blob) => {
+        if (blob) {
+          stopCamera();
+          setImage(blob, "Camera capture");
+        }
+      }, "image/jpeg", .92);
+    });
+
+    elements.run.addEventListener("click", async () => {
+      if (!state.blob) {
+        showError("Image required", "Choose an image or capture a camera frame first.");
+        return;
+      }
+
+      const form = new FormData();
+      form.append("image", state.blob, "face.jpg");
+      const endpoint = state.mode === "register" ? "/api/v1/faces" : "/api/v1/faces/search";
+      elements.run.disabled = true;
+      elements.viewport.classList.add("processing");
+      elements.result.className = "status-value";
+      elements.result.textContent = state.mode === "register" ? "Creating face template…" : "Comparing face…";
+      elements.detail.textContent = "Keep this page open while the model processes the image.";
+      elements.score.textContent = "";
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "X-API-Key": elements.apiKey.value },
+          body: form
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || "The request failed.");
+
+        if (state.mode === "register") {
+          showSuccess(payload.face_id, "Registration complete. Store this face ID in the primary backend.");
+        } else if (payload.matched) {
+          showSuccess(payload.face_id, `Match accepted at threshold ${payload.threshold.toFixed(2)}.`);
+          elements.score.textContent = payload.similarity.toFixed(3);
+        } else {
+          elements.result.className = "status-value";
+          elements.result.textContent = "No accepted match";
+          elements.detail.textContent = payload.similarity === null
+            ? "There are no registered faces yet."
+            : `Best similarity was below the ${payload.threshold.toFixed(2)} threshold.`;
+          elements.score.textContent = payload.similarity === null ? "—" : payload.similarity.toFixed(3);
+        }
+      } catch (error) {
+        showError("Request rejected", error.message);
+      } finally {
+        elements.run.disabled = false;
+        elements.viewport.classList.remove("processing");
+      }
+    });
+
+    function setImage(blob, label) {
+      stopCamera();
+      state.blob = blob;
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+      state.previewUrl = URL.createObjectURL(blob);
+      elements.preview.src = state.previewUrl;
+      elements.preview.hidden = false;
+      elements.video.hidden = true;
+      elements.empty.hidden = true;
+      elements.inputState.textContent = label;
+      resetResult();
+    }
+
+    function stopCamera() {
+      if (state.stream) state.stream.getTracks().forEach((track) => track.stop());
+      state.stream = null;
+      elements.video.srcObject = null;
+      elements.video.hidden = true;
+      elements.capture.hidden = true;
+    }
+
+    function resetResult() {
+      elements.result.className = "status-value";
+      elements.result.textContent = "Ready to process";
+      elements.detail.textContent = state.mode === "register"
+        ? "Registration creates a new service-owned face ID."
+        : "Only the strongest accepted match will be returned.";
+      elements.score.textContent = "";
+    }
+
+    function showSuccess(value, detail) {
+      elements.result.className = "status-value success";
+      elements.result.textContent = value;
+      elements.detail.textContent = detail;
+    }
+
+    function showError(value, detail) {
+      elements.result.className = "status-value error";
+      elements.result.textContent = value;
+      elements.detail.textContent = detail;
+      elements.score.textContent = "";
+    }
+
+    window.addEventListener("beforeunload", stopCamera);
+  </script>
+</body>
+</html>
+
